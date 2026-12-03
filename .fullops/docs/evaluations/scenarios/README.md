@@ -10,8 +10,8 @@ summary: 테스트 시나리오
 
 다시 실행할 수 있는 조작 테스트 시나리오의 정본이다. 과제가 끝나도 남아 회귀 테스트 묶음이 된다. 통합 후보마다 다시 돌리는 세트는 `project.md`의 `주요 흐름` 표가 정한다. 실행 결과는 `../qa-reports/<과제 키>-test/`에 남고, 결과의 `result.json`에 실행한 시나리오 경로가 기록된다.
 
-- `web/<기능>.json`: `jev_test_web.py` 시나리오.
-- `unity/<기능>.json`: `jev_test_unity.py` 시나리오. 게임별 브리지 설정은 `../../../test/unity-play.json`이다.
+- `web/<기능>.*`: 레포 E2E 도구(예: Playwright)로 돌리는 웹 시나리오. FullOps 2.x는 실행기를 싣지 않는다.
+- `unity/<기능>.*`: 레포가 설치한 Unity 조작 도구로 돌리는 시나리오. 게임별 브리지 설정은 `../../../test/unity-play.json`이다.
 
 파일 이름은 검증하는 기능으로 짓는다(예: `web/todo-add-complete.json`). 지시서에는 실행하거나 새로 만들 시나리오 경로만 적는다. 실행 전에 `--validate`로 점검한다. 점검은 필수 칸, checks 모양, 비밀값을 확인하며 통과해야 실행된다.
 
