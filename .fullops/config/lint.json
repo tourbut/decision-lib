@@ -233,10 +233,12 @@
     "**/*.min.*",
     "**/*.lock",
     "**/package-lock.json",
-    ".fullops-squad/handovers/**",
-    ".fullops-squad/contexts/**",
-    ".fullops-squad/docs/evaluations/**",
-    ".fullops-squad/board/**"
+    ".fullops/inbox/**",
+    ".fullops/guide/roles/**",
+    ".fullops/docs/evaluations/**",
+    ".fullops/archive/board/**",
+    ".fullops/tasks/**",
+    ".fullops/archive/**"
   ],
   "rules": [
     {

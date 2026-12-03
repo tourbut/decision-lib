@@ -21,8 +21,8 @@ setup에서 이 레포를 직접 확인하고 채운다. 원본 템플릿의 기
 | 테스트·린트·빌드 명령 | 샘플마다 `uv run --frozen pytest -q`(cwd `samples/<이름>`)와 `web-test`(cwd `web`)를 `lint/lint.json`에 등록했다. 린터·타입 검사는 없다 |
 | 문서 언어 | 한국어 |
 
-개발 문서 기본 경로는 `.fullops-squad/docs/`다. 기존 정본이 있으면 이동·복제하지 말고 아래 매핑과 산출물 인덱스를 해당 경로로 갱신한다.
-외부 스킬의 `docs/agents/`는 이 레포에서 `.fullops-squad/docs/agents/`를 가리킨다.
+개발 문서 기본 경로는 `.fullops/docs/`다. 기존 정본이 있으면 이동·복제하지 말고 아래 매핑과 산출물 인덱스를 해당 경로로 갱신한다.
+외부 스킬의 `docs/agents/`는 이 레포에서 `.fullops/guide/agents/`를 가리킨다.
 
 ## 작업 검증
 

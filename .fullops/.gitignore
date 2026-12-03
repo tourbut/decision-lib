@@ -8,3 +8,4 @@ local/
 # 덮어쓴 Jev 결과의 이전 사본. 읽는 곳이 없다
 docs/evaluations/jev/history/
 docs/evaluations/jev/*.prior-*.json
+**/raw/
