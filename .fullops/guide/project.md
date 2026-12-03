@@ -18,7 +18,7 @@ setup에서 이 레포를 직접 확인하고 채운다. 원본 템플릿의 기
 | 기술 스택·아키텍처 정본 | 미확정 — 소스·설정 파일 없음(초기 레포) |
 | 공통 개발 기준 | [rules/common/README.md](rules/common/README.md) — `fullops-common-0.3.7` |
 | 보안·코딩 규칙 | 미확정 — 기존 문서 연결 |
-| 테스트·린트·빌드 명령 | 샘플마다 `uv run --frozen pytest -q`(cwd `samples/<이름>`)와 `web-test`(cwd `web`)를 `lint/lint.json`에 등록했다. 린터·타입 검사는 없다 |
+| 테스트·린트·빌드 명령 | 샘플마다 `uv run --frozen pytest -q`(cwd `samples/<이름>`)와 `web-test`(cwd `web`)를 `config/lint.json`에 등록했다. 린터·타입 검사는 없다 |
 | 문서 언어 | 한국어 |
 
 개발 문서 기본 경로는 `.fullops/docs/`다. 기존 정본이 있으면 이동·복제하지 말고 아래 매핑과 산출물 인덱스를 해당 경로로 갱신한다.
@@ -42,7 +42,7 @@ setup에서 이 레포를 직접 확인하고 채운다. 원본 템플릿의 기
 
 ## 자주 틀리는 것
 
-같은 실수가 두 번째 나오면 `실수 → 올바른 방법 (근거 링크)` 한 줄을 여기에 추가한다. 첫 발생은 `contexts/<역할>.md`의 교훈으로 남기고, 두 번째인지는 거기서 판단한다. 정규식으로 잡을 수 있는 실수는 `lint/lint.json`의 `rules`로 옮기도록 제안한다.
+같은 실수가 두 번째 나오면 `실수 → 올바른 방법 (근거 링크)` 한 줄을 여기에 추가한다. 첫 발생은 `guide/roles/<역할>.md`의 교훈으로 남기고, 두 번째인지는 거기서 판단한다. 정규식으로 잡을 수 있는 실수는 `config/lint.json`의 `rules`로 옮기도록 제안한다.
 
 ## 공통 기준의 적용과 예외
 
@@ -53,6 +53,6 @@ setup에서 이 레포를 직접 확인하고 채운다. 원본 템플릿의 기
 ## 검사 구성 상태
 
 - 2026-10-19 setup 시점 레포는 `README.md`만 있다. 언어·패키지 매니저·린터·테스트 러너·CI가 없다.
-- 따라서 lint/test 명령을 연결하지 못했다. `lint/lint.json`의 `commands`는 빈 목록이며 검사 구성은 미완료다.
-- 스택을 정하면 `lint/README.md`의 `레포별 lint 구성` 순서로 린터·타입 검사·테스트를 연결하고 이 절을 갱신한다.
+- 따라서 lint/test 명령을 연결하지 못했다. `config/lint.json`의 `commands`는 빈 목록이며 검사 구성은 미완료다.
+- 스택을 정하면 `guide/lint.md`의 `레포별 lint 구성` 순서로 린터·타입 검사·테스트를 연결하고 이 절을 갱신한다.
 - 2026-10-19: 샘플은 `samples/<이름>/`에 각자 uv 프로젝트로 둔다. `discovery-review-test`(`uv run --frozen pytest -q`, cwd `samples/discovery-review`)를 `lint.json`에 등록했다. 오프라인 테스트이며 로컬 모델이 필요하지 않다. 린터·타입 검사는 아직 없다.
