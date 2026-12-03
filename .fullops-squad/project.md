@@ -16,13 +16,33 @@ setup에서 이 레포를 직접 확인하고 채운다. 원본 템플릿의 기
 | 독립 리뷰 | 사용자 결정(2026-10-19)으로 생략한다. `fullops.json`의 `review_policy` 기준을 올려 `review.py need`가 요구하지 않는다 |
 | 기본 브랜치 | `main` (remote `origin`, 역할 브랜치 `fullops/dev`) |
 | 기술 스택·아키텍처 정본 | 미확정 — 소스·설정 파일 없음(초기 레포) |
-| 공통 개발 기준 | [rules/common/README.md](rules/common/README.md) — `fullops-common-0.3.3` |
+| 공통 개발 기준 | [rules/common/README.md](rules/common/README.md) — `fullops-common-0.3.7` |
 | 보안·코딩 규칙 | 미확정 — 기존 문서 연결 |
-| 테스트·린트·빌드 명령 | 미확정 — 스택 없음. `lint/lint.json`의 `commands`는 빈 목록. 스택 결정 후 구성 필요 |
+| 테스트·린트·빌드 명령 | 샘플마다 `uv run --frozen pytest -q`(cwd `samples/<이름>`)와 `web-test`(cwd `web`)를 `lint/lint.json`에 등록했다. 린터·타입 검사는 없다 |
 | 문서 언어 | 한국어 |
 
 개발 문서 기본 경로는 `.fullops-squad/docs/`다. 기존 정본이 있으면 이동·복제하지 말고 아래 매핑과 산출물 인덱스를 해당 경로로 갱신한다.
 외부 스킬의 `docs/agents/`는 이 레포에서 `.fullops-squad/docs/agents/`를 가리킨다.
+
+## 작업 검증
+
+변경이 동작하는지 보일 때 먼저 쓰는 명령이다. 지시서의 `증명 방법`이 따로 정하지 않으면 이 명령을 쓴다. 현재 `test_level`에서 실제로 도는 명령을 고른다. lint에서 skipped되는 전체 회귀는 고르지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 명령과 실행 위치 | `uv run --frozen pytest -q`, cwd `samples/<바꾼 샘플>` (web 변경은 lint의 `web-test`) |
+| 기대 출력 | `N passed in …s` 한 줄, `failed`·`error` 없음 (2026-12-03 `samples/citation-check`: `6 passed in 0.06s`) |
+
+## 주요 흐름
+
+통합 후보마다 다시 돌리는 고정 세트다. 사용자가 처음부터 끝까지 거치는 핵심 흐름과 결함에서 온 재현 흐름을 적고, 실제로 돌려 본 흐름만 올린다. `실행 수단`은 명령, 시나리오 경로, 재실행 절차 문서 경로 중 하나다. 10개를 넘으면 담당이 빼거나 합칠 흐름을 개선 목록에 적는다.
+
+| 흐름 | 실행 수단 |
+|---|---|
+
+## 자주 틀리는 것
+
+같은 실수가 두 번째 나오면 `실수 → 올바른 방법 (근거 링크)` 한 줄을 여기에 추가한다. 첫 발생은 `contexts/<역할>.md`의 교훈으로 남기고, 두 번째인지는 거기서 판단한다. 정규식으로 잡을 수 있는 실수는 `lint/lint.json`의 `rules`로 옮기도록 제안한다.
 
 ## 공통 기준의 적용과 예외
 

@@ -18,6 +18,7 @@ summary: Lint 게이트
 - 실행 결과는 작업 트리별 `<git dir>/fullops-gate/lint-result.json`에도 보존한다. 리뷰 prepare의 `--lint <결과 JSON>`으로 원본을 가져온다. 같은 base·HEAD·설정·명령 증거는 재실행하지 않으며 환경·의존성 동일성은 검토자가 확인한다. 결과 없음·불일치·새 실패는 필요한 검증을 수행한다.
 - 기준 ref와 HEAD의 merge-base 이후에 바뀐 파일만 검사한다. 기존 위반은 소급하지 않는다. 내용 규칙은 추가된 줄에만 적용하고, 줄 수 규칙은 상한을 넘으면서 줄 수가 늘어난 파일에만 적용한다.
 - 종료 코드는 0(통과), 1(ERROR 또는 실행 불가), 2(실행 실패)다.
+- 명령은 두 단계로 돈다. `kind: test`가 아닌 명령(lint·build 등)을 먼저 모두 차례로 실행하고, 하나라도 실패하면 시험 명령은 `앞 단계 명령이 실패해 실행하지 않음`으로 건너뛴다. 통과하면 시험 명령을 동시에 실행한다. 시험끼리 포트·DB·파일을 함께 쓰면 `"parallel_tests": false`로 차례 실행으로 바꾼다. 차례 실행에서는 시험 하나가 실패하면 남은 시험을 건너뛴다.
 
 ## 검사
 
@@ -39,6 +40,7 @@ summary: Lint 게이트
 | DOC-003 | ERROR | 바뀐 FullOps 일반 Markdown의 front matter가 없거나 필수 필드·상태·날짜·형식이 틀림. `deliverables.py --stamp --path <경로>`로 쓴다. 빈 인박스·템플릿·외부 공통 규칙은 제외한다. 문서 검사는 코드 lint의 exclude와 별도로 적용한다 |
 | LINT-000 | WARNING | 프로젝트 lint 명령이 등록되지 않음 |
 | LINT-001 | WARNING | 검사 대상 브랜치가 `lint.json`을 바꿈. 변경은 병합 후 적용된다 |
+| LINT-002 | WARNING | 매번 도는 명령이 120초를 넘게 걸림. `required: true` 시험 명령과 `paths`·`level`이 없는 명령이 대상이다. 개발 중 매번 돌 필요가 없으면 `level`이나 `paths`로 범위를 좁힌다 |
 | CUSTOM-NNN | 규칙별 | `rules`에 등록한 레포별 정규식 규칙 |
 
 ## 설정
@@ -47,9 +49,13 @@ summary: Lint 게이트
 
 - `commands`: `[{"name": "ruff", "run": ["ruff", "check", "."], "cwd": "backend"}]` 형식이다. 셸을 거치지 않는 인자 배열이며, `cwd`는 레포 안이어야 한다. setup은 기존 도구를 우선 연결하고 부족한 설정은 아래 레포별 구성 절차로 보완한다.
 - 프로젝트 테스트 명령도 `{"name":"test","kind":"test","run":["npm","test"]}`처럼 등록한다. 실제 프로젝트 명령과 cwd를 사용한다. lint는 각 명령의 kind·종료코드·결과를 같은 HEAD에 기록한다. 테스트 명령이 없으면 미정과 영향을 보고하고, 테스트를 실행했다고 표시하지 않는다. lint 제외를 뺀 코드 파일 변경이 없으면 `required: true`가 아닌 `kind: test` 명령은 skipped와 고정 사유로 기록하고 실행하지 않는다. 문서 변경도 검사해야 하는 테스트는 `required: true`로 등록한다.
+- `paths`(glob 배열, 예: `["server/**"]`)를 둔 명령은 바뀐 파일이 하나라도 맞을 때만 실행하고, 아니면 skipped와 고정 사유를 남긴다. `required`보다 우선한다. 모노레포에서 `server/`만 바꿨는데 web 시험이 도는 것처럼 무관한 명령을 거르는 데 쓴다.
+- 결과의 명령별 `seconds`는 실행 시간이다. 모든 명령의 출력은 stdout·stderr를 이어 붙인 뒤 마지막 40줄만 결과(`output_tail`)에 남기고 전체 출력은 `<git dir>/fullops-gate/logs/<명령>.log`(`log` 필드)에 둔다.
+- `lint.py --level full`은 기준 `test_level`보다 높은 레벨로 한 번 돌릴 때 쓴다(안정된 통합 후보의 전체 회귀). `--from`에는 직전 통합 후보 SHA를 준다. 기준 이후 `lint.py`의 코드 확장자에 해당하는 변경이 없으면(문서·설정·SQL처럼 그 밖의 파일만 바뀌면) `required`가 아닌 시험은 skipped되고 종료코드 0으로 끝나므로, 결과의 skipped를 PASS로 적지 않는다. 기준 이후 바꾼 `lint.json`은 적용되지 않으므로 새로 등록한 시험은 직접 실행하고 보고서에 적는다. 개발 과제 지시서의 lint 줄에는 넣지 않는다. 넣으면 flow-gate가 지시서를 쓴 세션에 알린다. 기준보다 낮은 값은 무시한다. 결과의 `test_level`에 그 레벨이 남고 리뷰 check도 그 레벨로 확인한다.
 - 기존 린터가 있으면 미사용 규칙(ruff F401/F841, eslint no-unused-vars, oxlint)을 기존 설정에서 활성화해 연결한다. 기본 SLOP 규칙은 미사용 코드 분석을 대신하지 않는다.
 - `size`, `exclude`(glob), `timeout_seconds`는 프로젝트 기준에 맞게 조정한다. 기준을 낮추는 변경은 이유를 지시서에 남긴다.
-- `rules`는 반복되는 실수를 규칙으로 쌓는 곳이다. 형식은 `{"code": "CUSTOM-001", "description": "…", "pattern": "<Python 정규식>", "file_extensions": [".py"], "severity": "ERROR|WARNING", "suggestion": "…", "exclude_patterns": [], "exclude_paths": [], "enabled": true}`다. `exclude_patterns`는 줄 내용(여러 줄 규칙은 일치 구간)의 정규식이고, `exclude_paths`는 레포 상대경로 glob이다. 규칙별 경로 예외는 다른 보안·테스트 검사를 끄지 않는다. 규칙을 끌 때는 삭제하지 않고 `enabled: false`로 둔다. 추가·변경한 이유는 이 문서 아래에 한 줄씩 남긴다.
+- `rules`는 반복되는 실수를 규칙으로 쌓는 곳이다. `project.md`의 `자주 틀리는 것` 중 정규식으로 잡을 수 있는 항목을 옮긴다. 형식은 `{"code": "CUSTOM-001", "description": "…", "pattern": "<Python 정규식>", "file_extensions": [".py"], "severity": "ERROR|WARNING", "suggestion": "…", "exclude_patterns": [], "exclude_paths": [], "enabled": true}`다. `exclude_patterns`는 줄 내용(여러 줄 규칙은 일치 구간)의 정규식이고, `exclude_paths`는 레포 상대경로 glob이다. 규칙별 경로 예외는 다른 보안·테스트 검사를 끄지 않는다. 규칙을 끌 때는 삭제하지 않고 `enabled: false`로 둔다. 추가·변경한 이유는 이 문서 아래에 한 줄씩 남긴다.
+- 규칙·명령 조정 후보는 `python3 <lint_tune.py> --repo <루트> [--min-warnings 50]`로 본다. 리뷰 폴더에 남은 `lint.json` 사본과 `result.json` 지적을 모은다. 경고가 많은데 지적 본문에 그 코드가 한 번도 나오지 않은 `rules` 항목, 평균 120초를 넘는 범위 없는 명령을 후보로 낸다. 제안만 하며 설정은 바꾸지 않는다. 지적 연결은 본문의 코드 문자열로 센 추정이다. 사용자 승인 뒤 기본 브랜치에서 `exclude_paths`·severity·`enabled`·`paths`·`level`을 고치고 아래 규칙 변경 기록에 이유를 남긴다. dev 직접 작업처럼 리뷰 폴더가 없는 lint는 집계하지 않는다.
 - `size.max_diff_added: 0`은 추가 줄 예산 검사를 끈다. 여러 줄을 검사하는 정규식은 `multiline: true`로 등록한다. 일치한 구간에 추가 줄이 있을 때만 경고한다. 기존 레포의 사용자 rules는 자동 교체하지 않는다.
 
 ## 레포별 lint 구성
@@ -88,7 +94,7 @@ DESIGN-001은 줄 처음의 CSS custom property 선언을 토큰 정의로 허�
 
 직접 개발은 소스 확장자 목록 밖의 설정·에셋도 검사하며 기존 lint 제외 경로와 자동 현황판 파일은 유지한다. 아래 세션 재종료 예외는 coor와 배정된 worker에 적용한다.
 
-dev 주 담당자의 직접 구현은 현재 HEAD·세션 시작 기준 SHA의 lint와 다른 세션의 고정 SHA 독립 리뷰가 필요하다. 배정된 dev worker는 기존 worker 게이트를 따른다. 직접 구현의 누락·잘못된 리뷰 기록은 반복 Stop으로 생략할 수 없다. 정상 snapshot 정리 후에는 동일 SHA·작성자 세션의 이미 수락한 cleanup 영수증과 증거 hash를 확인한다. 신규 수락은 live snapshot 검사다. 잘못된 운영 정책이나 중단된 모드 전환은 복구 또는 새 세션 전까지 작업을 차단한다.
+dev 주 담당자의 직접 구현은 현재 HEAD의 lint 통과가 필요하다. 기준은 세션 시작 SHA다. `git.remote`가 있으면 원격 기본 브랜치에 이미 올라간 커밋은 뺀다. `review.py need`가 리뷰 필요로 판정하면 다른 세션의 고정 SHA 독립 리뷰나 사용자 면제(`review.py waive`) 기록도 필요하다. 배정된 dev worker는 기존 worker 게이트를 따른다. 직접 구현의 누락·잘못된 리뷰 기록은 반복 Stop으로 생략할 수 없다. 정상 snapshot 정리 후에는 동일 SHA·작성자 세션의 이미 수락한 cleanup 영수증과 증거 hash를 확인한다. 신규 수락은 live snapshot 검사다. 잘못된 운영 정책이나 중단된 모드 전환은 복구 또는 새 세션 전까지 작업을 차단한다.
 
 - 세션 안: 플러그인의 Stop hook(`done_gate.py`)이 이 세션에서 코드를 바꿨는데 현재 HEAD의 `lint.py` 통과 기록(`<git dir>/fullops-gate/pass.json`)이 없으면 종료를 한 번 막는다. 아무것도 바꾸지 않고 다시 끝내면 경고만 하고 통과한다. 이 체크아웃에서 직접 만든 커밋과 미커밋 변경만 보므로 fast-forward로 받은 커밋은 해당하지 않는다. hook 오류는 종료를 막지 않는다.
 - worker는 완료 보고 전에 실행한다. ERROR를 모두 고치고, 결과 요약(HEAD·ERROR·WARNING·실행 불가와 사유)을 완료 보고의 검증 항목에 적는다.
@@ -98,10 +104,10 @@ dev 주 담당자의 직접 구현은 현재 HEAD·세션 시작 기준 SHA의 l
 - UI 작업은 핸드오버의 테마·토큰·공용 컴포넌트 경로, 디자인 lint 결과·예외, 테마 전환 검증을 확인한다. 해당 없으면 근거가 필요하다. DESIGN WARNING과 누락 항목은 검토자가 판단하고 report.md에 기록한다.
 - 실행 불가(폐쇄망·도구 미설치)는 사유를 `reason`에 적고, 대신 수행한 정적 검사와 CI·스테이징에서 실행해야 한다는 점을 보고서에 남긴다. WARNING은 보고서에 기록하고 검토자가 판단한다.
 
-## 규칙 변경 기록
-
 ## hook 실행 확인
 
 같은 host 세션의 JSON 이벤트(`cwd`, `session_id`; camelCase도 지원)를 stdin으로 주고 `python3 <done_gate.py> status`를 실행하면 done/flow의 실제 호출 기록을 읽는다. 기록은 작업 트리별 `<git dir>/fullops-gate/hooks/`에 있으며 status 조회 자체는 실행 근거를 만들지 않는다. `executed`는 호출 완료이며 검증 통과를 뜻하지 않는다. `error`는 hook 오류, `unknown`은 기록 없음·읽기 불가다. mode별 events와 시각을 함께 확인한다.
 
 일반 hook 예외는 작업을 막지 않고 같은 오류 종류를 세션당 한 번 알린다. 오류 전문·명령·비밀값은 기록하지 않는다. 정책상 확정 위반의 기존 차단은 유지한다. hook 자체가 실행되지 않거나 기록 저장도 실패하면 알림도 없을 수 있다. 이때 unknown을 정상으로 해석하지 않고 수락 단계의 lint·review 증거를 확인한다. 설치 파일 존재는 실행 증거가 아니다.
+
+## 규칙 변경 기록
