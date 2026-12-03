@@ -30,22 +30,6 @@ setup에서 레포에 필요한 역할만 생성한다. 역할 추가 시 setup�
 범위와 완료 기준이 확정된 구현에는 비용이 낮은 모델을 배정한다.
 coordinator는 비용이 낮은 모델로 계속 띄워 두고, 설계 역할은 필요할 때 `worker-start`로 띄운다.
 
-## 모델 후보
-
-역할마다 쓸 수 있는 에이전트·모델·effort 후보를 적는다. coordinator가 배정할 때마다 지시서의 범위·위험을 보고 이 목록에서 하나를 고르고, `jev_route.py`에 `--agent <CLI> --model <모델> --effort <effort>`로 넘겨 기록한다. 사용자·과제가 tuple을 고정했으면 그 tuple을 그대로 쓴다.
-역할마다 약하고 싼 후보부터 강한 후보 순으로 적는다. 범위와 완료 기준이 확정된 작은 작업은 앞쪽을, 설계 판단·여러 모듈·위험한 변경은 뒤쪽을 고른다.
-한 역할에 여러 제공사(claude=anthropic, codex=openai, grok=xai, agy=google)를 섞어 적어도 되며, 순서는 제공사를 가로질러 매긴다. 설계 역할 후보도 적을 수 있다. 후보가 하나면 그대로 쓴다.
-설명에는 어떤 작업에 이 후보를 쓰는지 적는다. 모델 ID는 실제 CLI가 받는 값으로 적는다. 후보가 없는 역할은 배정표의 기본값을 쓴다.
-`reviewer`는 역할이 아니라 병합 전 고정 SHA 독립 리뷰 세션의 후보 키다. coordinator가 need 판정 사유를 보고 이 후보에서 골라 `jev_route.py --model-only --role reviewer --agent <CLI> --model <모델> --effort <effort>`로 기록하고 그 tuple로 띄운다. 후보가 없으면 가장 강한 `dev` 후보를 쓴다.
-아래는 형식 예시다. 코드 블록 안의 줄은 읽지 않으니 실제 후보는 블록 밖에 적는다.
-
-```text
-- `dev` `codex` `gpt-6-sol` `low`: 문구·수치 변경 같은 단순 수정
-- `dev` `claude` `claude-sonnet-5-5` `medium`: 기존 패턴을 따르는 일반 구현과 버그 수정
-- `dev` `claude` `claude-opus-5-5` `high`: 설계 판단이 섞이거나 여러 모듈에 걸친 구현
-- `reviewer` `claude` `claude-opus-5-5` `high`: 병합 전 고정 SHA 독립 코드 리뷰
-```
-
 ## 라우팅 기준
 
 coordinator와 `jev_route.py`가 함께 읽는 기준이다. 아래 형식의 줄은 스크립트가 읽으므로 형식을 유지한다.

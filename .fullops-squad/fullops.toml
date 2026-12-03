@@ -1,0 +1,23 @@
+schema = 2
+applied_version = "2.4.2"
+mode = "dev"
+primary_role = "dev"
+primary_branch = "main"
+routing = "legacy"
+test_level = "lite"
+parallel = "read"
+
+[git]
+base = "main"
+remote = "origin"
+
+[roles.dev]
+branch = "fullops/dev"
+kind = "design"
+about = "기술 계획·코드 구현·테스트·빌드 설정 (주 담당)"
+
+[review]
+min_code_lines = 1000000
+min_code_files = 100000
+always = []
+auto = false
